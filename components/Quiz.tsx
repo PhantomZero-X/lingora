@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { Icon } from "@/components/Icons";
 import { buildQuiz, type QuizQuestion } from "@/lib/quiz";
 import { updateProgress, useProgress } from "@/lib/progress";
 import type { VocabItem } from "@/lib/types";
 
 const QUESTION_COUNT = 10;
+const LETTERS = ["A", "B", "C", "D"];
 
 export default function Quiz({
   langSlug,
@@ -72,7 +75,20 @@ export default function Quiz({
   if (finished) {
     const pct = Math.round((score / questions.length) * 100);
     return (
-      <div className="quiz-wrap card" style={{ textAlign: "center" }}>
+      <div
+        className="quiz-wrap score-card card"
+        style={{ "--card-accent": accent } as CSSProperties}
+      >
+        <div
+          className="score-ring"
+          style={{ "--pct": pct } as CSSProperties}
+          role="img"
+          aria-label={`Score ${pct}%`}
+        >
+          <span>
+            <b>{pct}%</b>
+          </span>
+        </div>
         <p className="score-big">
           {score}/{questions.length}
         </p>
@@ -87,86 +103,115 @@ export default function Quiz({
               ? "Solid. A quick flashcard round will lock in the rest."
               : "Good start — review the lessons, then try again."}
         </p>
-        <button type="button" className="btn" onClick={start}>
-          Play again
-        </button>
+        <div className="score-actions">
+          <button type="button" className="btn" onClick={start}>
+            <Icon name="restart" /> Play again
+          </button>
+          <Link href={`/flashcards/${langSlug}`} className="btn ghost">
+            Drill flashcards
+          </Link>
+          <Link href={`/learn/${langSlug}`} className="btn ghost">
+            Back to lessons
+          </Link>
+        </div>
       </div>
     );
   }
+
+  const answered = selected !== null;
+  const correct = answered && selected === question.answer;
 
   return (
     <div
       className="quiz-wrap"
       style={{ "--card-accent": accent } as CSSProperties}
     >
+      <div className="quiz-top">
+        <span className="quiz-count">
+          Question {index + 1} of {questions.length}
+        </span>
+        {best !== undefined && (
+          <span className="best-chip">Best score {best}%</span>
+        )}
+      </div>
       <div
         className="progress-track"
         role="progressbar"
-        aria-valuenow={index}
+        aria-valuenow={index + (answered ? 1 : 0)}
         aria-valuemin={0}
         aria-valuemax={questions.length}
         aria-label="Quiz progress"
       >
         <div
           className="progress-fill"
-          style={{ width: `${(index / questions.length) * 100}%` }}
+          style={{
+            width: `${((index + (answered ? 1 : 0)) / questions.length) * 100}%`,
+          }}
         />
       </div>
-      <p className="quiz-q">
-        Question {index + 1} of {questions.length}
-        {best !== undefined && ` · best score ${best}%`} · What does this{" "}
-        {langName} word mean?
-      </p>
-      <p className="quiz-term" lang={locale}>{question.term}</p>
-      <p className="quiz-reading">{question.reading}</p>
+
+      <div className="quiz-term-card">
+        <p className="quiz-q">What does this {langName} word mean?</p>
+        <p className="quiz-term" lang={locale}>{question.term}</p>
+        <p className="quiz-reading">{question.reading}</p>
+      </div>
 
       <div className="quiz-options" role="group" aria-label="Answer choices">
-        {question.options.map((option) => {
+        {question.options.map((option, i) => {
           const isAnswer = option === question.answer;
           const isPicked = option === selected;
-          const cls =
-            selected === null
-              ? ""
-              : isAnswer
-                ? " correct"
-                : isPicked
-                  ? " wrong"
-                  : "";
+          const cls = !answered
+            ? ""
+            : isAnswer
+              ? " correct"
+              : isPicked
+                ? " wrong"
+                : " dim";
           return (
             <button
               key={option}
               type="button"
               className={`quiz-option${cls}`}
               onClick={() => choose(option)}
-              disabled={selected !== null}
+              disabled={answered}
               aria-pressed={isPicked}
             >
-              {option}
-              {selected !== null && isAnswer ? " ✓" : ""}
-              {selected !== null && isPicked && !isAnswer ? " ✗" : ""}
+              <span className="opt-letter" aria-hidden="true">
+                {LETTERS[i]}
+              </span>
+              <span className="opt-text">{option}</span>
+              {answered && isAnswer && <Icon name="check" />}
+              {answered && isPicked && !isAnswer && <Icon name="x" />}
             </button>
           );
         })}
       </div>
 
-      <p
-        className={`quiz-feedback${
-          selected === null ? "" : selected === question.answer ? " good" : " bad"
-        }`}
+      <div
+        className={`quiz-feedback${answered ? (correct ? " good" : " bad") : ""}`}
         role="status"
         aria-live="polite"
       >
-        {selected === null
-          ? ""
-          : selected === question.answer
-            ? "Correct."
-            : `Not quite — the correct answer is “${question.answer}”.`}
-      </p>
+        {answered &&
+          (correct ? (
+            <>
+              <Icon name="check" /> Correct.
+            </>
+          ) : (
+            <>
+              <Icon name="x" /> Not quite — the correct answer is “
+              {question.answer}”.
+            </>
+          ))}
+      </div>
 
-      {selected !== null && (
-        <button type="button" className="btn" onClick={next}>
-          {index + 1 >= questions.length ? "See results" : "Next question"}
-        </button>
+      {answered && (
+        <div className="quiz-next-row">
+          <button type="button" className="btn" onClick={next}>
+            {index + 1 >= questions.length ? "See results" : "Next question"}{" "}
+            <Icon name="arrow-right" />
+          </button>
+        </div>
       )}
     </div>
   );

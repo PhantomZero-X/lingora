@@ -49,6 +49,15 @@ export default function Footer() {
             </ul>
           </nav>
         </div>
+        <div className="footer-bottom">
+          <p>Made for curious minds · Progress stays in your browser</p>
+          <p className="footer-scripts" aria-hidden="true">
+            <span>あ</span>
+            <span>你好</span>
+            <span>Ciao!</span>
+            <span>Hello</span>
+          </p>
+        </div>
       </div>
     </footer>
   );

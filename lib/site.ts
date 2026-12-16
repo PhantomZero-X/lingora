@@ -1,7 +1,7 @@
 export const SITE_NAME = "Lingora";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://lingora.example.com"
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://lingora-lyart-one.vercel.app"
 ).replace(/\/$/, "");
 
 export const SITE_DESCRIPTION =

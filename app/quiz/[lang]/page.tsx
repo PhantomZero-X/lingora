@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Quiz from "@/components/Quiz";
+import type { CSSProperties } from "react";
 import { LANGUAGES, getLanguage } from "@/lib/languages";
 
 export function generateStaticParams() {
@@ -37,22 +38,40 @@ export default async function QuizPage({
   if (!lang) notFound();
   const vocab = lang.lessons.flatMap((lesson) => lesson.vocab);
 
+  const accentVars = {
+    "--card-accent": lang.accent,
+    "--card-soft": lang.accentSoft,
+  } as CSSProperties;
   return (
-    <div className="container">
-      <div className="page-head">
-        <nav className="crumbs" aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/quiz">Quizzes</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{lang.name}</span>
-        </nav>
-        <h1>{lang.name} vocabulary quiz</h1>
-        <p className="lede">
-          Ten words from the beginner course, four choices each. Your best
-          score is saved in your browser.
-        </p>
+    <>
+      <div className="page-hero" style={accentVars}>
+        <div className="container">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/quiz">Quizzes</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{lang.name}</span>
+          </nav>
+          <h1>
+            {lang.name} vocabulary quiz{" "}
+            <span className="ph-native" lang={lang.locale}>{lang.nativeName}</span>
+          </h1>
+          <p className="lede">
+            Ten words from the beginner course, four choices each. Your best
+            score is saved in your browser.
+          </p>
+          <div className="meta-chips">
+            <span className="chip accent">10 questions</span>
+            <span className="chip">{vocab.length} words in course</span>
+            <span className="chip">{lang.difficulty}</span>
+          </div>
+        </div>
+        <span className="ph-watermark" aria-hidden="true" lang={lang.locale}>
+          {lang.scriptSample}
+        </span>
       </div>
+      <div className="container" style={accentVars}>
       <section className="block" aria-label={`${lang.name} quiz`}>
         <Quiz
           langSlug={lang.slug}
@@ -67,6 +86,7 @@ export default async function QuizPage({
           drill the <Link href={`/flashcards/${lang.slug}`}>flashcards</Link>.
         </p>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

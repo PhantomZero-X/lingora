@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import CopyButton from "@/components/CopyButton";
+import { Icon } from "@/components/Icons";
 import ListenButton from "@/components/ListenButton";
 import { LANGUAGES, getLanguage } from "@/lib/languages";
 import { SITE_URL } from "@/lib/site";
@@ -40,6 +41,10 @@ export default async function PhrasebookPage({
   const lang = getLanguage(slug);
   if (!lang) notFound();
   const count = lang.lessons.reduce((n, l) => n + l.phrases.length, 0);
+  const accentVars = {
+    "--card-accent": lang.accent,
+    "--card-soft": lang.accentSoft,
+  } as CSSProperties;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -59,72 +64,81 @@ export default async function PhrasebookPage({
   };
 
   return (
-    <div
-      className="container"
-      style={
-        { "--card-accent": lang.accent, "--card-soft": lang.accentSoft } as CSSProperties
-      }
-    >
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="page-head">
-        <nav className="crumbs" aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/phrasebook">Phrasebooks</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{lang.name}</span>
-        </nav>
-        <div className="accent-bar" aria-hidden="true" style={{ marginTop: "1rem" }} />
-        <h1>
-          {lang.name} phrasebook{" "}
-          <span lang={lang.locale} style={{ color: lang.accent }}>
-            {lang.nativeName}
-          </span>
-        </h1>
-        <p className="lede">
-          {count} essential {lang.name} phrases grouped by situation. Tap the
-          speaker to hear one, or copy it to show someone.
-        </p>
+      <div className="page-hero" style={accentVars}>
+        <div className="container">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/phrasebook">Phrasebooks</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{lang.name}</span>
+          </nav>
+          <h1>
+            {lang.name} phrasebook{" "}
+            <span className="ph-native" lang={lang.locale}>
+              {lang.nativeName}
+            </span>
+          </h1>
+          <p className="lede">
+            {count} essential {lang.name} phrases grouped by situation. Tap the
+            speaker to hear one, or copy it to show someone.
+          </p>
+          <div className="meta-chips">
+            <span className="chip accent">{count} phrases</span>
+            <span className="chip">{lang.speakers}</span>
+          </div>
+        </div>
+        <span className="ph-watermark" aria-hidden="true" lang={lang.locale}>
+          {lang.scriptSample}
+        </span>
       </div>
 
-      {lang.lessons.map((lesson) => (
-        <section
-          key={lesson.slug}
-          className="block"
-          aria-labelledby={`phrases-${lesson.slug}`}
-          style={{ paddingTop: "1.25rem", paddingBottom: "1.25rem" }}
-        >
-          <h2 id={`phrases-${lesson.slug}`} className="section-title">
-            {lesson.title}
-          </h2>
-          <p className="section-sub">{lesson.description}</p>
-          <div className="phrase-list">
-            {lesson.phrases.map((phrase) => (
-              <div key={phrase.text} className="phrase-row">
-                <div>
-                  <p className="text" lang={lang.locale}>{phrase.text}</p>
-                  <p className="reading">{phrase.reading}</p>
-                  <p className="meaning">{phrase.meaning}</p>
-                </div>
-                <div className="phrase-actions">
-                  <ListenButton text={phrase.text} locale={lang.locale} />
-                  <CopyButton text={phrase.text} />
-                </div>
+      <div className="container" style={accentVars}>
+        {lang.lessons.map((lesson, i) => (
+          <section
+            key={lesson.slug}
+            className="phrase-group"
+            aria-labelledby={`phrases-${lesson.slug}`}
+          >
+            <div className="phrase-group-head">
+              <span className="pg-num" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div>
+                <h2 id={`phrases-${lesson.slug}`}>{lesson.title}</h2>
+                <p>{lesson.description}</p>
               </div>
-            ))}
-          </div>
-          <p className="muted" style={{ marginTop: "0.9rem" }}>
-            Learn the words behind these phrases in the{" "}
-            <Link href={`/learn/${lang.slug}/${lesson.slug}`}>
-              {lesson.title} lesson
-            </Link>
-            .
-          </p>
-        </section>
-      ))}
-    </div>
+            </div>
+            <div className="phrase-list">
+              {lesson.phrases.map((phrase) => (
+                <div key={phrase.text} className="phrase-row">
+                  <div>
+                    <p className="text" lang={lang.locale}>{phrase.text}</p>
+                    <p className="reading">{phrase.reading}</p>
+                    <p className="meaning">{phrase.meaning}</p>
+                  </div>
+                  <div className="phrase-actions">
+                    <ListenButton text={phrase.text} locale={lang.locale} />
+                    <CopyButton text={phrase.text} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="muted">
+              Learn the words behind these phrases in the{" "}
+              <Link href={`/learn/${lang.slug}/${lesson.slug}`}>
+                {lesson.title} lesson <Icon name="arrow-right" />
+              </Link>
+              .
+            </p>
+          </section>
+        ))}
+      </div>
+    </>
   );
 }

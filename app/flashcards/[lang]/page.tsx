@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Flashcards from "@/components/Flashcards";
+import type { CSSProperties } from "react";
 import { LANGUAGES, getLanguage } from "@/lib/languages";
 
 export function generateStaticParams() {
@@ -38,23 +39,41 @@ export default async function FlashcardsPage({
   if (!lang) notFound();
   const vocab = lang.lessons.flatMap((lesson) => lesson.vocab);
 
+  const accentVars = {
+    "--card-accent": lang.accent,
+    "--card-soft": lang.accentSoft,
+  } as CSSProperties;
   return (
-    <div className="container">
-      <div className="page-head">
-        <nav className="crumbs" aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/flashcards">Flashcards</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{lang.name}</span>
-        </nav>
-        <h1>{lang.name} flashcards</h1>
-        <p className="lede">
-          The full {vocab.length}-word beginner deck, shuffled. Say the
-          meaning out loud before you flip — that effort is where the memory
-          forms.
-        </p>
+    <>
+      <div className="page-hero" style={accentVars}>
+        <div className="container">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/flashcards">Flashcards</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{lang.name}</span>
+          </nav>
+          <h1>
+            {lang.name} flashcards{" "}
+            <span className="ph-native" lang={lang.locale}>{lang.nativeName}</span>
+          </h1>
+          <p className="lede">
+            The full {vocab.length}-word beginner deck, shuffled. Say the
+            meaning out loud before you flip — that effort is where the memory
+            forms.
+          </p>
+          <div className="meta-chips">
+            <span className="chip accent">{vocab.length} cards</span>
+            <span className="chip">{lang.lessons.length} lessons</span>
+            <span className="chip">{lang.scriptLabel}</span>
+          </div>
+        </div>
+        <span className="ph-watermark" aria-hidden="true" lang={lang.locale}>
+          {lang.scriptSample}
+        </span>
       </div>
+      <div className="container" style={accentVars}>
       <section className="block" aria-label={`${lang.name} flashcard deck`}>
         <Flashcards
           langSlug={lang.slug}
@@ -69,6 +88,7 @@ export default async function FlashcardsPage({
           come back and drill.
         </p>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

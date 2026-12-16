@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
+import { Icon } from "@/components/Icons";
 import { speak } from "./ListenButton";
 import { shuffle } from "@/lib/quiz";
 import { updateProgress, useProgress } from "@/lib/progress";
@@ -33,7 +34,8 @@ export default function Flashcards({
     setPos(0);
   }, [vocab]);
 
-  const card = vocab[order[pos % order.length]];
+  const finished = pos >= order.length;
+  const card = finished ? undefined : vocab[order[pos]];
   const knownCount = progress?.known[langSlug]?.length ?? 0;
 
   const next = useCallback(() => {
@@ -42,6 +44,7 @@ export default function Flashcards({
   }, []);
 
   const mark = (know: boolean) => {
+    if (!card) return;
     setSessionSeen((n) => n + 1);
     if (know) {
       setSessionKnown((n) => n + 1);
@@ -61,8 +64,10 @@ export default function Flashcards({
     next();
   };
 
-  const reshuffle = () => {
-    setOrder(shuffle(vocab.map((_, i) => i), Math.random));
+  const restart = (sameOrder: boolean) => {
+    if (!sameOrder) {
+      setOrder(shuffle(vocab.map((_, i) => i), Math.random));
+    }
     setPos(0);
     setFlipped(false);
     setSessionKnown(0);
@@ -70,32 +75,70 @@ export default function Flashcards({
   };
 
   const positionLabel = useMemo(
-    () => `Card ${(pos % order.length) + 1} of ${order.length}`,
+    () => `Card ${Math.min(pos + 1, order.length)} of ${order.length}`,
     [pos, order.length],
   );
+
+  if (finished || !card) {
+    return (
+      <div
+        className="flash-wrap"
+        style={{ "--card-accent": accent } as CSSProperties}
+      >
+        <div className="deck-done card">
+          <span className="icon-tile" aria-hidden="true">
+            <Icon name="trophy" />
+          </span>
+          <h2>Deck complete</h2>
+          <p role="status">
+            This session: {sessionKnown}/{sessionSeen} known · {knownCount} of{" "}
+            {vocab.length} {langName} words marked known overall.
+          </p>
+          <div className="flash-controls">
+            <button type="button" className="btn" onClick={() => restart(false)}>
+              <Icon name="shuffle" /> Shuffle &amp; restart
+            </button>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => restart(true)}
+            >
+              <Icon name="restart" /> Review again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
       className="flash-wrap"
       style={{ "--card-accent": accent } as CSSProperties}
     >
+      <div className="flash-meta">
+        <span>{positionLabel}</span>
+        <span>
+          {knownCount} of {vocab.length} known
+        </span>
+      </div>
       <div
         className="progress-track"
         role="progressbar"
-        aria-valuenow={knownCount}
+        aria-valuenow={pos}
         aria-valuemin={0}
-        aria-valuemax={vocab.length}
-        aria-label={`${langName} words marked as known`}
+        aria-valuemax={order.length}
+        aria-label={`${langName} flashcard deck progress`}
       >
         <div
           className="progress-fill"
-          style={{ width: `${(knownCount / vocab.length) * 100}%` }}
+          style={{ width: `${(pos / order.length) * 100}%` }}
         />
       </div>
 
       <button
         type="button"
-        className="flash-card"
+        className="flash-scene"
         onClick={() => setFlipped(!flipped)}
         aria-label={
           flipped
@@ -103,49 +146,64 @@ export default function Flashcards({
             : `${langName} word: ${card.term}. Activate to reveal the meaning.`
         }
       >
-        {flipped ? (
-          <span>
-            <span className="meaning">{card.meaning}</span>
-            <span className="reading" style={{ display: "block" }}>
+        <span className={`flash-card3d${flipped ? " flipped" : ""}`}>
+          <span className="flash-face front" aria-hidden={flipped}>
+            <span className="flash-tag">{langName}</span>
+            <span className="flash-term" lang={locale}>{card.term}</span>
+            <span className="flash-reading">{card.reading}</span>
+            <span className="flash-hint">
+              <Icon name="restart" /> Tap to flip
+            </span>
+          </span>
+          <span className="flash-face back" aria-hidden={!flipped}>
+            <span className="flash-tag">Meaning</span>
+            <span className="flash-meaning">{card.meaning}</span>
+            <span className="flash-reading">
               <span lang={locale}>{card.term}</span> · {card.reading}
             </span>
-            <span className="hint" style={{ display: "block" }} lang={locale}>
-              {card.example}
-            </span>
-            <span className="hint" style={{ display: "block", marginTop: "0.3rem" }}>
-              {card.exampleMeaning}
+            <span className="flash-example">
+              <span lang={locale}>{card.example}</span>
+              <span>{card.exampleMeaning}</span>
             </span>
           </span>
-        ) : (
-          <span>
-            <span className="term" lang={locale}>{card.term}</span>
-            <span className="reading" style={{ display: "block" }}>
-              {card.reading}
-            </span>
-            <span className="hint" style={{ display: "block" }}>
-              Tap the card to reveal the meaning
-            </span>
-          </span>
-        )}
+        </span>
       </button>
 
       <div className="flash-controls">
         <button
           type="button"
-          className="btn ghost small"
+          className="btn-learning"
+          onClick={() => mark(false)}
+        >
+          <Icon name="x" /> Still learning
+        </button>
+        <button type="button" className="btn-know" onClick={() => mark(true)}>
+          <Icon name="check" /> I know this
+        </button>
+      </div>
+
+      <div className="flash-tools">
+        <button
+          type="button"
+          className="tool-btn"
           onClick={() => speak(card.term, locale)}
           aria-label={`Listen to ${card.term}`}
         >
-          Listen
+          <Icon name="speaker" /> Listen
         </button>
-        <button type="button" className="btn ghost small" onClick={() => mark(false)}>
-          Still learning
+        <button
+          type="button"
+          className="tool-btn"
+          onClick={() => restart(false)}
+        >
+          <Icon name="shuffle" /> Shuffle
         </button>
-        <button type="button" className="btn small" onClick={() => mark(true)}>
-          I know this
-        </button>
-        <button type="button" className="btn ghost small" onClick={reshuffle}>
-          Shuffle deck
+        <button
+          type="button"
+          className="tool-btn"
+          onClick={() => restart(true)}
+        >
+          <Icon name="restart" /> Restart
         </button>
       </div>
 

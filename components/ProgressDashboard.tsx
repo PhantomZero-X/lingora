@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { Icon } from "@/components/Icons";
 import { currentStreak, useProgress } from "@/lib/progress";
 
 export interface LangProgressInfo {
@@ -39,12 +40,18 @@ export default function ProgressDashboard({
     <div>
       <div className="stat-grid">
         <div className="stat-card">
+          <span className="stat-icon" aria-hidden="true">
+            <Icon name="book" />
+          </span>
           <p className="value">
             {completed.size}/{totalLessons}
           </p>
           <p className="label">Lessons completed</p>
         </div>
-        <div className="stat-card">
+        <div className="stat-card streak">
+          <span className="stat-icon" aria-hidden="true">
+            <Icon name="flame" />
+          </span>
           <p className="value">{streak}</p>
           <p className="label">
             Day streak{progress.activeDays.length > 0 &&
@@ -52,16 +59,27 @@ export default function ProgressDashboard({
           </p>
         </div>
         <div className="stat-card">
+          <span className="stat-icon" aria-hidden="true">
+            <Icon name="cards" />
+          </span>
           <p className="value">{totalKnown}</p>
           <p className="label">Flashcard words marked known</p>
         </div>
       </div>
 
       {!started && (
-        <p className="empty-note" style={{ marginTop: "1.5rem" }}>
-          Nothing here yet. Finish a lesson, flip some flashcards, or take a
-          quiz and your progress will show up — stored only in this browser.
-        </p>
+        <div className="empty-state">
+          <span className="icon-tile" aria-hidden="true">
+            <Icon name="spark" />
+          </span>
+          <p>
+            Nothing here yet. Finish a lesson, flip some flashcards, or take a
+            quiz and your progress will show up — stored only in this browser.
+          </p>
+          <Link href="/#languages" className="btn">
+            Choose a language
+          </Link>
+        </div>
       )}
 
       <div className="grid-3" style={{ marginTop: "1.5rem" }}>
@@ -71,10 +89,14 @@ export default function ProgressDashboard({
           ).length;
           const best = progress.quizBest[lang.slug];
           const known = progress.known[lang.slug]?.length ?? 0;
+          const pct =
+            lang.lessonSlugs.length === 0
+              ? 0
+              : Math.round((done / lang.lessonSlugs.length) * 100);
           return (
             <article
               key={lang.slug}
-              className="card"
+              className="card lp-card"
               style={
                 {
                   "--card-accent": lang.accent,
@@ -82,7 +104,17 @@ export default function ProgressDashboard({
                 } as CSSProperties
               }
             >
-              <h3>{lang.name}</h3>
+              <div className="lp-head">
+                <h3>{lang.name}</h3>
+                <span
+                  className="lp-ring"
+                  style={{ "--pct": pct } as CSSProperties}
+                  role="img"
+                  aria-label={`${pct}% of ${lang.name} lessons completed`}
+                >
+                  <span>{pct}%</span>
+                </span>
+              </div>
               <div
                 className="progress-track"
                 role="progressbar"
@@ -105,7 +137,7 @@ export default function ProgressDashboard({
               </p>
               <p style={{ marginTop: "0.9rem" }}>
                 <Link href={`/learn/${lang.slug}`} className="btn ghost small">
-                  Continue {lang.name}
+                  Continue {lang.name} <Icon name="arrow-right" />
                 </Link>
               </p>
             </article>
